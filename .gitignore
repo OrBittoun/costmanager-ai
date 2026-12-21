@@ -1,0 +1,30 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Pytest
+.pytest_cache/
+
+# IDE
+.vscode/
+
+# Local databases
+*.db
+*.sqlite3
+
+# Frontend
+node_modules/
+dist/
+coverage/
+
+# Local backups
+frontend-typescript-backup-*/
