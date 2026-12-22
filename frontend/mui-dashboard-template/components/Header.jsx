@@ -21,7 +21,7 @@ const LOGOS = {
   },
 };
 
-export default function Header({ period, latestTransactionYear, onPeriodChange }) {
+export default function Header({ period, transactions, onPeriodChange }) {
   const { mode, systemMode } = useColorScheme();
   const theme = useTheme();
   const colorMode = mode === 'system'
@@ -69,7 +69,7 @@ export default function Header({ period, latestTransactionYear, onPeriodChange }
       <Stack direction="row" sx={{ gap: 1, alignItems: 'flex-end' }}>
         <FinancialPeriodSelector
           period={period}
-          latestTransactionYear={latestTransactionYear}
+          transactions={transactions}
           onPeriodChange={onPeriodChange}
         />
         <LanguageSelector />
@@ -84,6 +84,8 @@ Header.propTypes = {
     year: PropTypes.number.isRequired,
     month: PropTypes.number.isRequired,
   }).isRequired,
-  latestTransactionYear: PropTypes.number,
+  transactions: PropTypes.arrayOf(PropTypes.shape({
+    transaction_date: PropTypes.string.isRequired,
+  })).isRequired,
   onPeriodChange: PropTypes.func.isRequired,
 };

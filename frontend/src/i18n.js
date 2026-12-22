@@ -77,6 +77,7 @@ export const messages = {
       add: 'Add Transaction',
       noMatches: 'No transactions match the selected filters.',
       empty: 'No transactions found.',
+      noTransactionsForYear: 'No transactions found for {year}.',
       invalidYear: 'Select a year between 2000 and {year}.',
       invalidMonth: 'Select a valid year before filtering by month.',
       loadError: 'Unable to load transactions: {error}',
@@ -121,6 +122,7 @@ export const messages = {
       typeRequired: 'Select income or expense.',
       dateInvalid: 'Enter a valid transaction date.',
       amountHint: 'Maximum 10 digits, with up to 2 decimal places.',
+      dateFormatHint: 'Use DD/MM/YYYY.',
     },
     assistant: {
       title: 'AI Financial Assistant',
@@ -220,6 +222,7 @@ export const messages = {
       add: 'הוספת עסקה',
       noMatches: 'לא נמצאו עסקאות התואמות למסננים שנבחרו.',
       empty: 'לא נמצאו עסקאות.',
+      noTransactionsForYear: 'לא נמצאו עסקאות בשנת {year}.',
       invalidYear: 'יש לבחור שנה בין 2000 ל־{year}.',
       invalidMonth: 'יש לבחור שנה תקינה לפני סינון לפי חודש.',
       loadError: 'לא ניתן לטעון עסקאות: {error}',
@@ -264,6 +267,7 @@ export const messages = {
       typeRequired: 'יש לבחור הכנסה או הוצאה.',
       dateInvalid: 'יש להזין תאריך עסקה תקין.',
       amountHint: 'עד 10 ספרות, עם עד שתי ספרות אחרי הנקודה.',
+      dateFormatHint: 'יש להזין תאריך בפורמט DD/MM/YYYY.',
     },
     assistant: {
       title: 'עוזר פיננסי AI',

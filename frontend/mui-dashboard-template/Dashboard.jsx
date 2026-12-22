@@ -25,16 +25,16 @@ const xThemeComponents = {
 
 export default function Dashboard(props) {
   const { direction } = useI18n();
-  const [latestTransactionYear, setLatestTransactionYear] = useState(null);
+  const [transactions, setTransactions] = useState([]);
   const [period, setPeriod] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   });
 
-  const updateLatestTransactionYear = useCallback((year) => {
-    setLatestTransactionYear(year);
+  const updateTransactions = useCallback((items) => {
+    setTransactions(items);
     setPeriod((current) => (
-      getAvailableFinancialYears(year).includes(current.year)
+      getAvailableFinancialYears(items).includes(current.year)
         ? current
         : { ...current, year: new Date().getFullYear() }
     ));
@@ -70,13 +70,13 @@ export default function Dashboard(props) {
           >
             <Header
               period={period}
-              latestTransactionYear={latestTransactionYear}
+              transactions={transactions}
               onPeriodChange={updatePeriod}
             />
             <MainGrid
               period={period}
-              latestTransactionYear={latestTransactionYear}
-              onLatestTransactionYearChange={updateLatestTransactionYear}
+              transactions={transactions}
+              onTransactionsChange={updateTransactions}
             />
           </Stack>
         </Box>

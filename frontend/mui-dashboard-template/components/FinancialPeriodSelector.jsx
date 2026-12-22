@@ -9,11 +9,11 @@ import { useI18n } from '../../src/i18n';
 
 export default function FinancialPeriodSelector({
   period,
-  latestTransactionYear,
+  transactions,
   onPeriodChange,
 }) {
   const { monthNames, t } = useI18n();
-  const years = getAvailableFinancialYears(latestTransactionYear);
+  const years = getAvailableFinancialYears(transactions);
   const months = monthNames.map((label, index) => ({ value: index + 1, label }));
 
   return (
@@ -71,6 +71,8 @@ FinancialPeriodSelector.propTypes = {
     year: PropTypes.number.isRequired,
     month: PropTypes.number.isRequired,
   }).isRequired,
-  latestTransactionYear: PropTypes.number,
+  transactions: PropTypes.arrayOf(PropTypes.shape({
+    transaction_date: PropTypes.string.isRequired,
+  })).isRequired,
   onPeriodChange: PropTypes.func.isRequired,
 };

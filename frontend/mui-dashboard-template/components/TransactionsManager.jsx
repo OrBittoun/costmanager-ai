@@ -72,7 +72,7 @@ function clearUnavailableYear(filters, years) {
 
 export default function TransactionsManager({
   refreshKey,
-  latestTransactionYear,
+  transactions,
   unfilteredTransactions,
   unfilteredTransactionsStatus,
   onDataChanged,
@@ -82,8 +82,10 @@ export default function TransactionsManager({
   const [appliedFilters, setAppliedFilters] = useState(emptyFilters);
   const [filterError, setFilterError] = useState('');
   const [rows, setRows] = useState([]);
+  const [loadedRowsKey, setLoadedRowsKey] = useState('');
   const [knownCategories, setKnownCategories] = useState([]);
   const [loadStatus, setLoadStatus] = useState('loading');
+  const [loadStatusKey, setLoadStatusKey] = useState('');
   const [loadError, setLoadError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
@@ -95,8 +97,8 @@ export default function TransactionsManager({
   const [isDeleting, setIsDeleting] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '' });
   const years = useMemo(
-    () => getAvailableFinancialYears(latestTransactionYear),
-    [latestTransactionYear],
+    () => getAvailableFinancialYears(transactions),
+    [transactions],
   );
   const currentFilters = useMemo(
     () => clearUnavailableYear(filters, years),
@@ -106,6 +108,8 @@ export default function TransactionsManager({
     () => clearUnavailableYear(appliedFilters, years),
     [appliedFilters, years],
   );
+  const rowsRequestKey = `${JSON.stringify(currentAppliedFilters)}:${refreshKey}:${retryCount}`;
+  const currentLoadStatus = loadStatusKey === rowsRequestKey ? loadStatus : 'loading';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,8 +123,11 @@ export default function TransactionsManager({
     });
 
     async function loadTransactions() {
+      setLoadStatusKey(rowsRequestKey);
       setLoadStatus('loading');
       setLoadError('');
+      setRows([]);
+      setLoadedRowsKey('');
 
       if (!hasAppliedFilters && unfilteredTransactionsStatus === 'loading') {
         return;
@@ -138,6 +145,7 @@ export default function TransactionsManager({
           );
         const transactions = normalizeTransactions(result);
         setRows(transactions);
+        setLoadedRowsKey(rowsRequestKey);
         setKnownCategories((current) => {
           const categories = new Map(
             current.map((item) => [`${item.type}:${item.category}`, item]),
@@ -154,6 +162,8 @@ export default function TransactionsManager({
         }
 
         setRows([]);
+        setLoadedRowsKey('');
+        setLoadStatusKey(rowsRequestKey);
         setLoadError(getErrorMessage(error));
         setLoadStatus('error');
       }
@@ -165,6 +175,7 @@ export default function TransactionsManager({
     currentAppliedFilters,
     refreshKey,
     retryCount,
+    rowsRequestKey,
     unfilteredTransactions,
     unfilteredTransactionsStatus,
   ]);
@@ -288,9 +299,11 @@ export default function TransactionsManager({
     }
   }
 
-  const noRowsMessage = Object.values(currentAppliedFilters).some(Boolean)
-    ? t('transactions.noMatches')
-    : t('transactions.empty');
+  const noRowsMessage = currentAppliedFilters.year
+    ? t('transactions.noTransactionsForYear', { year: currentAppliedFilters.year })
+    : Object.values(currentAppliedFilters).some(Boolean)
+      ? t('transactions.noMatches')
+      : t('transactions.empty');
   const presetCategoryOptions = getCategoryOptions(currentFilters.transaction_type, t);
   const availableCategoryValues = new Set(presetCategoryOptions.map((option) => option.value));
   const categoryOptions = [
@@ -415,7 +428,7 @@ export default function TransactionsManager({
       {filterError &&       <Alert severity="error" sx={{ mb: 2 }}>
         {t(filterError, { year: years[0] })}
       </Alert>}
-      {loadStatus === 'error' ? (
+      {currentLoadStatus === 'error' ? (
         <Alert
           severity="error"
           sx={{ mb: 2 }}
@@ -430,8 +443,8 @@ export default function TransactionsManager({
       ) : (
         <Suspense fallback={<Skeleton variant="rounded" sx={{ height: { xs: 480, md: 560 } }} />}>
           <CustomizedDataGrid
-            rows={rows}
-            isLoading={loadStatus === 'loading'}
+            rows={loadedRowsKey === rowsRequestKey ? rows : []}
+            isLoading={currentLoadStatus === 'loading'}
             noRowsMessage={noRowsMessage}
             onEdit={openEditDialog}
             onDelete={(transaction) => {
@@ -503,7 +516,9 @@ export default function TransactionsManager({
 
 TransactionsManager.propTypes = {
   refreshKey: PropTypes.number.isRequired,
-  latestTransactionYear: PropTypes.number,
+  transactions: PropTypes.arrayOf(PropTypes.shape({
+    transaction_date: PropTypes.string.isRequired,
+  })).isRequired,
   unfilteredTransactions: PropTypes.array,
   unfilteredTransactionsStatus: PropTypes.oneOf(['loading', 'success', 'error']),
   onDataChanged: PropTypes.func.isRequired,

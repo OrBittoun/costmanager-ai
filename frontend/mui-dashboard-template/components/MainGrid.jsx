@@ -72,26 +72,25 @@ function normalizeMonthly(result) {
   return [...monthlyData.values()].sort((first, second) => first.month - second.month);
 }
 
-function getLatestTransactionYear(result) {
+function validateTransactionDates(result) {
   if (!Array.isArray(result)) {
     throw new Error('The transactions endpoint returned an invalid response.');
   }
 
-  return result.reduce((latestYear, transaction) => {
+  result.forEach((transaction) => {
     const transactionDate = transaction?.transaction_date;
     if (typeof transactionDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)) {
       throw new Error('The transactions response contains an invalid transaction date.');
     }
+  });
 
-    const year = Number(transactionDate.slice(0, 4));
-    return latestYear === null ? year : Math.max(latestYear, year);
-  }, null);
+  return result;
 }
 
 export default function MainGrid({
   period,
-  latestTransactionYear,
-  onLatestTransactionYearChange,
+  transactions,
+  onTransactionsChange,
 }) {
   const { locale, t } = useI18n();
   const [trendsRef, isTrendsNear] = useNearViewport();
@@ -99,7 +98,7 @@ export default function MainGrid({
   const [transactionsRef, areTransactionsNear] = useNearViewport();
   const [summary, setSummary] = useState({ key: '', status: 'loading', data: null, error: null });
   const [monthly, setMonthly] = useState({ key: '', status: 'loading', data: null, error: null });
-  const [latestYearResource, setLatestYearResource] = useState({
+  const [transactionsResource, setTransactionsResource] = useState({
     key: '',
     status: 'loading',
     data: null,
@@ -110,7 +109,7 @@ export default function MainGrid({
   const { year, month } = period;
   const summaryRequestKey = `${year}-${month}:${refreshKey}:${retryCount}`;
   const monthlyRequestKey = `${year}:${refreshKey}:${retryCount}`;
-  const latestYearRequestKey = `${refreshKey}:${retryCount}`;
+  const transactionsRequestKey = `${refreshKey}:${retryCount}`;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -190,16 +189,18 @@ export default function MainGrid({
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadLatestTransactionYear() {
+    async function loadTransactions() {
       try {
-        const transactions = await fetchApi('/transactions', { signal: controller.signal });
-        const latestYear = getLatestTransactionYear(transactions);
+        const result = validateTransactionDates(
+          await fetchApi('/transactions', { signal: controller.signal }),
+        );
+
         if (!controller.signal.aborted) {
-          onLatestTransactionYearChange(latestYear);
-          setLatestYearResource({
-            key: latestYearRequestKey,
+          onTransactionsChange(result);
+          setTransactionsResource({
+            key: transactionsRequestKey,
             status: 'success',
-            data: transactions,
+            data: result,
             error: null,
           });
         }
@@ -208,8 +209,8 @@ export default function MainGrid({
           return;
         }
 
-        setLatestYearResource({
-          key: latestYearRequestKey,
+        setTransactionsResource({
+          key: transactionsRequestKey,
           status: 'error',
           data: null,
           error: error instanceof Error ? error.message : 'An unexpected error occurred.',
@@ -217,13 +218,13 @@ export default function MainGrid({
       }
     }
 
-    void loadLatestTransactionYear();
+    void loadTransactions();
     return () => controller.abort();
   }, [
-    latestYearRequestKey,
-    onLatestTransactionYearChange,
+    onTransactionsChange,
     refreshKey,
     retryCount,
+    transactionsRequestKey,
   ]);
 
   const currentSummary = summary.key === summaryRequestKey
@@ -232,8 +233,8 @@ export default function MainGrid({
   const currentMonthly = monthly.key === monthlyRequestKey
     ? monthly
     : { status: 'loading', data: null, error: null };
-  const currentLatestYearResource = latestYearResource.key === latestYearRequestKey
-    ? latestYearResource
+  const currentTransactionsResource = transactionsResource.key === transactionsRequestKey
+    ? transactionsResource
     : { status: 'loading', data: null, error: null };
   const summaryData = currentSummary.data;
   const monthlyData = currentMonthly.data ?? [];
@@ -241,26 +242,32 @@ export default function MainGrid({
     month: 'long',
     year: 'numeric',
   }).format(new Date(year, month - 1, 1));
+  const hasTransactions = summaryData
+    ? summaryData.income_count + summaryData.expense_count > 0
+    : false;
   const financialCards = [
     {
       title: t('dashboard.netBalance'),
-      value: summaryData ? formatCurrency(summaryData.balance, locale) : '-',
-      valueColor: summaryData?.balance < 0 ? 'error.main' : 'primary.main',
+      value: summaryData
+        ? formatCurrency(hasTransactions ? summaryData.balance : 0, locale)
+        : '-',
+      valueColor: hasTransactions && summaryData.balance < 0 ? 'error.main' : 'primary.main',
     },
     {
       title: t('dashboard.totalExpenses'),
-      value: summaryData ? formatCurrency(summaryData.total_expenses, locale) : '-',
+      value: summaryData
+        ? formatCurrency(hasTransactions ? summaryData.total_expenses : 0, locale)
+        : '-',
       valueColor: 'error.main',
     },
     {
       title: t('dashboard.totalIncome'),
-      value: summaryData ? formatCurrency(summaryData.total_income, locale) : '-',
+      value: summaryData
+        ? formatCurrency(hasTransactions ? summaryData.total_income : 0, locale)
+        : '-',
       valueColor: 'success.main',
     },
   ];
-  const hasTransactions = summaryData
-    ? summaryData.income_count + summaryData.expense_count > 0
-    : false;
   const hasMonthlyData = monthlyData.some(
     (item) => item.income !== 0 || item.expenses !== 0,
   );
@@ -290,7 +297,7 @@ export default function MainGrid({
           {t('dashboard.summaryError', { error: currentSummary.error })}
         </Alert>
       )}
-      {currentLatestYearResource.status === 'error' && (
+      {currentTransactionsResource.status === 'error' && (
         <Alert
           severity="error"
           sx={{ mb: 2 }}
@@ -300,7 +307,7 @@ export default function MainGrid({
             </Button>
           )}
         >
-          {t('dashboard.latestYearError', { error: currentLatestYearResource.error })}
+          {t('dashboard.latestYearError', { error: currentTransactionsResource.error })}
         </Alert>
       )}
       <Grid
@@ -380,9 +387,9 @@ export default function MainGrid({
           <Suspense fallback={<Skeleton variant="rounded" height={560} />}>
             <TransactionsManager
               refreshKey={refreshKey}
-              latestTransactionYear={latestTransactionYear}
-              unfilteredTransactions={currentLatestYearResource.data}
-              unfilteredTransactionsStatus={currentLatestYearResource.status}
+              transactions={transactions}
+              unfilteredTransactions={currentTransactionsResource.data}
+              unfilteredTransactionsStatus={currentTransactionsResource.status}
               onDataChanged={refreshAfterTransactionChange}
             />
           </Suspense>
@@ -398,6 +405,8 @@ MainGrid.propTypes = {
     year: PropTypes.number.isRequired,
     month: PropTypes.number.isRequired,
   }).isRequired,
-  latestTransactionYear: PropTypes.number,
-  onLatestTransactionYearChange: PropTypes.func.isRequired,
+  transactions: PropTypes.arrayOf(PropTypes.shape({
+    transaction_date: PropTypes.string.isRequired,
+  })).isRequired,
+  onTransactionsChange: PropTypes.func.isRequired,
 };

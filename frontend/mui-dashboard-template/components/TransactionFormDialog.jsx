@@ -15,6 +15,7 @@ import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { getCategoryLabel, getCategoryOptions } from '../../src/transactionCategories';
+import { formatTransactionDate, parseTransactionDate } from '../../src/formatTransactionDate';
 import { useI18n } from '../../src/i18n';
 
 function getTodayDate() {
@@ -30,7 +31,7 @@ function getInitialValues(transaction) {
     category: transaction?.category ?? '',
     description: transaction?.description ?? '',
     type: transaction?.type ?? 'expense',
-    transaction_date: transaction?.transaction_date ?? getTodayDate(),
+    transaction_date: formatTransactionDate(transaction?.transaction_date ?? getTodayDate()),
   };
 }
 
@@ -63,13 +64,7 @@ function validateTransaction(values) {
     errors.type = 'form.typeRequired';
   }
 
-  const date = new Date(`${values.transaction_date}T00:00:00.000Z`);
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(values.transaction_date)
-    || !Number.isFinite(date.getTime())
-    || date.toISOString().slice(0, 10) !== values.transaction_date
-    || date.getUTCFullYear() < 1
-  ) {
+  if (!parseTransactionDate(values.transaction_date)) {
     errors.transaction_date = 'form.dateInvalid';
   }
 
@@ -116,7 +111,7 @@ export default function TransactionFormDialog({
       category: values.category,
       description: values.description,
       type: values.type,
-      transaction_date: values.transaction_date,
+      transaction_date: parseTransactionDate(values.transaction_date),
     });
   }
 
@@ -215,12 +210,22 @@ export default function TransactionFormDialog({
                 id="transaction-date"
                 required
                 name="transaction_date"
-                type="date"
+                type="text"
                 value={values.transaction_date}
                 onChange={handleChange}
                 error={Boolean(fieldErrors.transaction_date)}
-                helperText={fieldErrors.transaction_date ? t(fieldErrors.transaction_date) : ''}
-                slotProps={{ htmlInput: { 'aria-labelledby': 'transaction-date-label' } }}
+                placeholder="DD/MM/YYYY"
+                helperText={fieldErrors.transaction_date
+                  ? t(fieldErrors.transaction_date)
+                  : t('form.dateFormatHint')}
+                slotProps={{
+                  htmlInput: {
+                    'aria-labelledby': 'transaction-date-label',
+                    dir: 'ltr',
+                    inputMode: 'numeric',
+                    maxLength: 10,
+                  },
+                }}
                 fullWidth
               />
             </Box>

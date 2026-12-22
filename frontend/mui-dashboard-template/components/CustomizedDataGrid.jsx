@@ -10,6 +10,7 @@ import PropTypes from 'prop-types';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { formatCurrency } from '../../src/formatCurrency';
+import { formatTransactionDate } from '../../src/formatTransactionDate';
 import { getCategoryLabel } from '../../src/transactionCategories';
 import { useI18n } from '../../src/i18n';
 
@@ -39,7 +40,7 @@ export default function CustomizedDataGrid({
       flex: 0.8,
       renderCell: ({ value }) => (
         <Typography variant="body2">
-          <span dir="ltr">{new Date(`${value}T00:00:00`).toLocaleDateString(locale)}</span>
+          <span dir="ltr">{formatTransactionDate(value)}</span>
         </Typography>
       ),
     },
