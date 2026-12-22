@@ -8,6 +8,10 @@ Built as a full-stack portfolio project with a focus on backend engineering, age
 
 > **Public demo:** Transaction data is shared between visitors. Conversations are not access-isolated. Do not enter personal or sensitive information. 
 
+## Financial Dashboard
+
+![Financial dashboard showing monthly balance, income and expenses in dark mode](screenshots/dashboard.png)
+
 ## Features
 
 - Create, read, update, delete, and filter income and expense transactions.
@@ -68,6 +72,22 @@ The kill switch blocks new chat requests at the backend without disabling transa
 
 These controls reduce inference-cost exposure; they are not a guaranteed monetary spending cap. Failed requests may be charged conservatively against the application budget.
 
+## Screenshots
+
+### AI Financial Assistant
+
+The assistant displays a financial response in Hebrew, including a transaction table and an expense average, in light mode.
+
+![AI financial assistant in light mode with a Hebrew conversation](screenshots/ai-assistant.png)
+
+### Category Analytics
+
+![Expense category breakdown with totals and percentages](screenshots/category-breakdown.png)
+
+### Transaction Management
+
+![Transaction table with filters, income and expense labels, and edit and delete actions](screenshots/transactions.png)
+
 ## Technology stack
 
 | Layer | Technologies |
@@ -106,6 +126,7 @@ costmanager-ai/
 ├── services/             # Business logic, conversations, token budgets
 ├── tests/                # Backend automated tests
 ├── frontend/             # React/Vite dashboard and frontend tests
+├── screenshots/          # Dashboard and feature screenshots
 ├── database.py           # Database engine configuration
 ├── models.py             # Domain and ORM models
 ├── schemas.py            # API schemas
