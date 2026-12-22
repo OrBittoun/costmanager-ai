@@ -248,6 +248,6 @@ Cloud functional testing also covered CRUD, analytics, multi-turn chat, token tr
 
 ## Author
 
-**Or Bittoun** — B.Sc. in Computer Science
+**Or Bittoun** - B.Sc. in Computer Science
 
 [GitHub](https://github.com/OrBittoun)
