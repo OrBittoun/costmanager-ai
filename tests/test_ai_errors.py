@@ -118,3 +118,20 @@ def test_token_settlement_on_timeout():
         assert mock_reserve.call_args.kwargs["tokens"] == 3000
         assert mock_settle.call_args.kwargs["reserved_tokens"] == 3000
         assert mock_settle.call_args.kwargs["actual_tokens"] == 3000
+
+def test_ai_disabled(monkeypatch):
+    monkeypatch.setenv("AI_ENABLED", "false")
+
+    with patch("routers.ai.ask_ai") as mock_ask_ai, \
+         patch("routers.ai.Session") as mock_session:
+
+        response = client.post(
+            "/ai/chat",
+            json={"message": "Hello"}
+        )
+
+        assert response.status_code == 503
+        assert response.json()["detail"] == "AI assistant is currently disabled"
+
+        mock_ask_ai.assert_not_called()
+        mock_session.assert_not_called()

@@ -9,6 +9,7 @@ from openai import APITimeoutError, APIConnectionError, RateLimitError, APIStatu
 from AI.visitor_identity import generate_scope_key
 from services.ai_usage_service import TokenBudgetExceededError
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,9 @@ class ChatRequest(BaseModel):
 
 @router.post("/ai/chat")
 def chat(request: ChatRequest, http_request: Request):
+
+    if os.getenv("AI_ENABLED", "false").strip().lower() != "true":
+        raise HTTPException(status_code=503, detail="AI assistant is currently disabled")
 
     if http_request.client is None:
         raise HTTPException(status_code=503, detail="Client identity unavailable")
@@ -73,7 +77,7 @@ def chat(request: ChatRequest, http_request: Request):
     except AIEmptyResponseError:
         logger.exception("AI returned an empty response")
         raise HTTPException(status_code=502, detail="AI returned an empty response")
-    
+
     except TokenBudgetExceededError as e:
         logger.warning("AI token budget exceeded")
         raise HTTPException(status_code=429, detail=str(e))
