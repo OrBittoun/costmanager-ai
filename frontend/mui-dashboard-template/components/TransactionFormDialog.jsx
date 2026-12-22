@@ -14,6 +14,12 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { heIL } from '@mui/x-date-pickers/locales';
+import dayjs from 'dayjs';
+import 'dayjs/locale/he';
 import { getCategoryLabel, getCategoryOptions } from '../../src/transactionCategories';
 import { formatTransactionDate, parseTransactionDate } from '../../src/formatTransactionDate';
 import { useI18n } from '../../src/i18n';
@@ -79,9 +85,11 @@ export default function TransactionFormDialog({
   onClose,
   onSave,
 }) {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const [values, setValues] = useState(() => getInitialValues(transaction));
   const [fieldErrors, setFieldErrors] = useState({});
+  const isoTransactionDate = parseTransactionDate(values.transaction_date);
+  const datePickerValue = isoTransactionDate ? dayjs(isoTransactionDate) : null;
   const presetCategoryOptions = getCategoryOptions(values.type, t);
   const categoryValues = new Set(presetCategoryOptions.map((option) => option.value));
   const categoryOptions = values.category && !categoryValues.has(values.category)
@@ -95,6 +103,14 @@ export default function TransactionFormDialog({
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => ({ ...current, [name]: undefined }));
+  }
+
+  function handleDateChange(value) {
+    setValues((current) => ({
+      ...current,
+      transaction_date: value?.isValid() ? value.format('DD/MM/YYYY') : '',
+    }));
+    setFieldErrors((current) => ({ ...current, transaction_date: undefined }));
   }
 
   function handleSubmit(event) {
@@ -206,28 +222,40 @@ export default function TransactionFormDialog({
               <FormLabel id="transaction-date-label" component="label" htmlFor="transaction-date" sx={{ display: 'block', mb: 0.75 }}>
                 {t('transactions.transactionDate')}
               </FormLabel>
-              <TextField
-                id="transaction-date"
-                required
-                name="transaction_date"
-                type="text"
-                value={values.transaction_date}
-                onChange={handleChange}
-                error={Boolean(fieldErrors.transaction_date)}
-                placeholder="DD/MM/YYYY"
-                helperText={fieldErrors.transaction_date
-                  ? t(fieldErrors.transaction_date)
-                  : t('form.dateFormatHint')}
-                slotProps={{
-                  htmlInput: {
-                    'aria-labelledby': 'transaction-date-label',
-                    dir: 'ltr',
-                    inputMode: 'numeric',
-                    maxLength: 10,
-                  },
-                }}
-                fullWidth
-              />
+              <LocalizationProvider
+                dateAdapter={AdapterDayjs}
+                adapterLocale={language === 'he' ? 'he' : 'en'}
+                localeText={language === 'he'
+                  ? heIL.components.MuiLocalizationProvider.defaultProps.localeText
+                  : undefined}
+              >
+                <DatePicker
+                  value={datePickerValue}
+                  onChange={handleDateChange}
+                  format="DD/MM/YYYY"
+                  views={['year', 'month', 'day']}
+                  openTo="day"
+                  slotProps={{
+                    textField: {
+                      id: 'transaction-date',
+                      required: true,
+                      error: Boolean(fieldErrors.transaction_date),
+                      helperText: fieldErrors.transaction_date
+                        ? t(fieldErrors.transaction_date)
+                        : t('form.dateFormatHint'),
+                      placeholder: 'DD/MM/YYYY',
+                      fullWidth: true,
+                      slotProps: {
+                        htmlInput: {
+                          'aria-labelledby': 'transaction-date-label',
+                          dir: 'ltr',
+                          inputMode: 'numeric',
+                        },
+                      },
+                    },
+                  }}
+                />
+              </LocalizationProvider>
             </Box>
           </Stack>
         </DialogContent>
