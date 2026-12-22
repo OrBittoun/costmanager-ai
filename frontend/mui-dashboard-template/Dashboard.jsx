@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
 import { alpha } from '@mui/material/styles';
+import Alert from '@mui/material/Alert';
 import CssBaseline from '@mui/material/CssBaseline';
 import Box from '@mui/material/Box';
+import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import Header from './components/Header';
 import MainGrid from './components/MainGrid';
@@ -24,8 +26,9 @@ const xThemeComponents = {
 };
 
 export default function Dashboard(props) {
-  const { direction } = useI18n();
+  const { direction, t } = useI18n();
   const [transactions, setTransactions] = useState([]);
+  const [demoNoticeOpen, setDemoNoticeOpen] = useState(true);
   const [period, setPeriod] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
@@ -82,6 +85,32 @@ export default function Dashboard(props) {
         </Box>
         <AssistantChat />
       </Box>
+      <Snackbar
+        open={demoNoticeOpen}
+        autoHideDuration={10000}
+        onClose={(_, reason) => {
+          if (reason !== 'clickaway') {
+            setDemoNoticeOpen(false);
+          }
+        }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Alert
+          severity="info"
+          variant="outlined"
+          dir={direction}
+          onClose={() => setDemoNoticeOpen(false)}
+          sx={{
+            width: { xs: 'calc(100vw - 32px)', sm: 'min(560px, calc(100vw - 48px))' },
+            boxSizing: 'border-box',
+            alignItems: 'center',
+            bgcolor: 'background.paper',
+            boxShadow: 2,
+          }}
+        >
+          {t('dashboard.publicDemoNotice')}
+        </Alert>
+      </Snackbar>
     </AppTheme>
   );
 }
