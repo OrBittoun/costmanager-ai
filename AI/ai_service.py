@@ -1,4 +1,3 @@
-
 import os
 import json
 import logging
@@ -10,15 +9,21 @@ from services.expense_service import get_transaction_summary, get_all_transactio
 from services.conversation_service import (load_chat_history, save_chat_message)
 from AI.tool_definitions import TOOLS
 from AI.tool_validation import validate_transaction_args
+from datetime import datetime, timezone
+from services.ai_usage_service import reserve_tokens, settle_tokens
 
 logger = logging.getLogger(__name__)
 
 load_dotenv()
+
 MAX_MODEL_CALLS = 4
+MAX_OUTPUT_TOKENS = 1000
+TOKEN_SAFETY_MARGIN = 500
 
 client = OpenAI(
     api_key=os.environ["NEBIUS_API_KEY"],
-    base_url="https://api.tokenfactory.nebius.com/v1/"
+    base_url="https://api.tokenfactory.nebius.com/v1/",
+    max_retries=0
 )
 
 
@@ -117,9 +122,68 @@ def execute_tool(call, trace: dict | None = None) -> dict | list:
     else:
         raise ValueError(f"Unknown tool: {call.function.name}")
 
+def estimate_reserved_tokens(messages: list) -> int:
 
-def ask_ai(user_message: str, conversation_id: int | None, trace: dict | None = None, save_history: bool = True) -> str: #save history= False : for evaluation
+    payload = json.dumps(
+        {
+            "messages": messages,
+            "tools": TOOLS,
+            "tool_choice": "auto"
+        },
+        ensure_ascii=False,
+        default=lambda obj: obj.model_dump(mode="json", exclude_none=True)
+    )
 
+    estimated_input_tokens = len(payload.encode("utf-8"))
+
+    return estimated_input_tokens + MAX_OUTPUT_TOKENS + TOKEN_SAFETY_MARGIN
+
+def call_model_with_budget(messages: list, scope_key: str | None):
+
+    model = os.environ["NEBIUS_MODEL"]
+    usage_date = datetime.now(timezone.utc).date()
+    reserved_tokens = 0
+
+    if scope_key is not None:
+        reserved_tokens = estimate_reserved_tokens(messages)
+
+        with Session(engine) as session:
+            reserve_tokens(
+                session=session,
+                usage_date=usage_date,
+                scope_key=scope_key,
+                tokens=reserved_tokens
+            )
+
+    actual_tokens = reserved_tokens
+
+    try:
+        response = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            tools=TOOLS,
+            tool_choice="auto",
+            max_tokens=MAX_OUTPUT_TOKENS
+        )
+
+        if scope_key is not None and response.usage is not None:
+            actual_tokens = response.usage.total_tokens
+
+        return response
+
+    finally:
+        if scope_key is not None:
+            with Session(engine) as session:
+                settle_tokens(
+                    session=session,
+                    usage_date=usage_date,
+                    scope_key=scope_key,
+                    reserved_tokens=reserved_tokens,
+                    actual_tokens=actual_tokens
+                )
+
+
+def ask_ai(user_message: str, conversation_id: int | None, trace: dict | None = None, save_history: bool = True, scope_key: str | None = None) -> str: #save history= False : for evaluation
     logger.info("AI request started")
 
     with Session(engine) as session:
@@ -186,11 +250,9 @@ def ask_ai(user_message: str, conversation_id: int | None, trace: dict | None = 
         logger.info("Agent iteration: %s/%s", iteration, MAX_MODEL_CALLS)
 
         # API call
-        response = client.chat.completions.create(
-            model=os.environ["NEBIUS_MODEL"],
+        response = call_model_with_budget(
             messages=messages,
-            tools=TOOLS,
-            tool_choice="auto"
+            scope_key=scope_key
         )
 
         message = response.choices[0].message

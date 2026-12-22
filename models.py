@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
-from sqlalchemy import Integer, Numeric, Identity, String, Text, DateTime,ForeignKey,Date, Enum as SQLEnum
+from sqlalchemy import Integer, Numeric, Identity, String, Text, DateTime,ForeignKey,Date, Enum as SQLEnum,CheckConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from datetime import datetime, timezone , date
 from enum import Enum
@@ -61,3 +61,15 @@ class ChatMessageDB(Base):
     content:Mapped[str]=mapped_column(Text,nullable=False)
     created_at:Mapped[datetime] = mapped_column(DateTime(timezone=True),default=lambda: datetime.now(timezone.utc),nullable=False)
 
+class AIUsageDB(Base):
+    __tablename__ = "ai_usage"
+
+    usage_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    scope_key: Mapped[str] = mapped_column(String(80), primary_key=True) #ip with secret key
+    used_tokens: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0") #daily token usage
+    reserved_tokens: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
+    __table_args__ = (
+        CheckConstraint("used_tokens >= 0", name="ck_ai_usage_used_tokens"), 
+        CheckConstraint("reserved_tokens >= 0", name="ck_ai_usage_reserved_tokens"), #limits -Both conditions must be met.
+    )

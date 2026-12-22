@@ -5,6 +5,7 @@ from routers.ai import router as ai_router
 from routers.analytics import router as analytics_router
 from fastapi.middleware.cors import CORSMiddleware
 import logging
+import os
 
 logging.basicConfig(
     level=logging.INFO,
@@ -13,12 +14,19 @@ logging.basicConfig(
 
 app = FastAPI()
 
-app.add_middleware( #connecting react to FastAPI 
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+frontend_url = os.getenv("FRONTEND_URL")
+
+if frontend_url:
+    allowed_origins.append(frontend_url)
+
+app.add_middleware( #connecting react to FastAPI
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
